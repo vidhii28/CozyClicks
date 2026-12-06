@@ -92,12 +92,12 @@ button { font: inherit; }
 /* Strip design picker: small round arrows frame the taped preview. */
 .pick-screen { padding-top: 28px; padding-bottom: 30px; }
 .pick-title { margin: 0 0 12px; font: 2rem/1.1 var(--font-label); letter-spacing: .04em; }
-.strip-picker { display: flex; align-items: center; justify-content: center; gap: clamp(4px, 2vw, 14px); }
+.strip-picker { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 14px); }
 .picker-arrow { display: grid; width: 48px; min-width: 48px; height: 48px; place-items: center; padding: 0 0 4px; border: 1px solid var(--ink); border-radius: 50%; background: #FBF6EE; color: var(--ink); cursor: pointer; font: 2rem/1 var(--font-label); box-shadow: 0 2px 5px rgb(74 59 50 / 8%); transition: transform 140ms ease, box-shadow 140ms ease; }
 .picker-arrow:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgb(74 59 50 / 12%); }
 .picker-arrow:active { transform: translateY(1px); box-shadow: none; }
 .picker-arrow:focus-visible, .select-strip-button:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
-.pick-preview-area { flex: 0 1 240px; min-width: 0; touch-action: pan-y; }
+.pick-preview-area { flex: 0 0 150px; width: 150px; min-width: 0; touch-action: pan-y; }
 .pick-strip-preview { display: block; width: 100%; height: auto; overflow: visible; border-radius: 2px; box-shadow: 0 8px 20px rgb(74 59 50 / 13%); transform: rotate(1.5deg); transform-origin: top center; }
 .pick-strip-preview.slide-left { animation: design-slide-left 300ms ease both; }
 .pick-strip-preview.slide-right { animation: design-slide-right 300ms ease both; }
@@ -291,10 +291,12 @@ button { font: inherit; }
 @media (min-width: 700px) {
   .app-shell { width: min(100% - 48px, 600px); }
   .screen { padding: 42px; }
+  .pick-preview-area { flex-basis: 180px; width: 180px; }
 }
 @media (max-width: 390px) {
   .app-shell { width: min(100% - 24px, 560px); }
   .screen { padding: 22px 18px; }
+  .pick-screen { padding-inline: 12px; }
   .review-actions { gap: 8px; }
   .review-actions .button { min-width: 122px; padding-inline: 18px; }
 }

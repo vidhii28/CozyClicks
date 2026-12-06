@@ -4,6 +4,13 @@ const pickScreen = document.querySelector("#pick-screen");
 const boothScreen = document.querySelector("#booth-screen");
 const developingScreen = document.querySelector("#developing-screen");
 const reviewScreen = document.querySelector("#review-screen");
+const screenNames = new Map([
+  [landingScreen, "landing"],
+  [pickScreen, "pick"],
+  [boothScreen, "booth"],
+  [developingScreen, "developing"],
+  [reviewScreen, "review"]
+]);
 const startButton = document.querySelector("#start-button");
 const pickPreview = document.querySelector("#pick-strip-preview");
 const pickPreviewArea = document.querySelector("#pick-preview-area");
@@ -31,23 +38,41 @@ let cameraStream = null;
 let photos = [];
 let isCapturing = false;
 let stripRenderId = 0;
+let activeScreenName = "landing";
+let captureRunId = 0;
+let cameraRequestId = 0;
+let activeWaitTimer = null;
+let activeWaitResolver = null;
 let isBlackAndWhite = false;
 let selectedDesign = stripDesigns[0];
 let previewDesignIndex = 0;
 let pointerStartX = null;
 const stripDrawVersions = new WeakMap();
 
-// Switch between the screens and keep the hidden screen out of view.
-function showScreen(screen) {
+// Show one screen, update the address, and manage the camera at screen boundaries.
+function showScreen(screen, historyMode = "push") {
+  const nextScreenName = screenNames.get(screen) || "landing";
+  const wasInBooth = activeScreenName === "booth";
+  if (wasInBooth && nextScreenName !== "booth") stopCamera();
+
   [landingScreen, pickScreen, boothScreen, developingScreen, reviewScreen].forEach((item) => {
     item.hidden = item !== screen;
   });
+
+  activeScreenName = nextScreenName;
+  if (historyMode === "push") {
+    history.pushState({ screen: nextScreenName }, "", `#${nextScreenName}`);
+  } else if (historyMode === "replace") {
+    history.replaceState({ screen: nextScreenName }, "", `#${nextScreenName}`);
+  }
+
+  if (nextScreenName === "booth" && !wasInBooth) startCamera();
 }
 
 function openDesignPicker() {
   previewDesignIndex = stripDesigns.indexOf(selectedDesign);
-  renderDesignPicker(0);
   showScreen(pickScreen);
+  renderDesignPicker(0);
 }
 
 function renderDesignPicker(direction) {
@@ -74,6 +99,7 @@ function cycleDesign(direction) {
 }
 
 async function startCamera() {
+  const requestId = ++cameraRequestId;
   cameraMessage.hidden = true;
   takePhotosButton.disabled = true;
 
@@ -84,14 +110,20 @@ async function startCamera() {
   }
 
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: "user" }
     });
+    if (requestId !== cameraRequestId || activeScreenName !== "booth") {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    cameraStream = stream;
     video.srcObject = cameraStream;
     await video.play();
     takePhotosButton.disabled = false;
   } catch (error) {
+    if (requestId !== cameraRequestId || activeScreenName !== "booth") return;
     cameraMessage.textContent = getCameraErrorMessage(error);
     cameraMessage.hidden = false;
   }
@@ -108,6 +140,7 @@ function getCameraErrorMessage(error) {
 }
 
 function stopCamera() {
+  cameraRequestId += 1;
   if (cameraStream) {
     cameraStream.getTracks().forEach((track) => track.stop());
     cameraStream = null;
@@ -116,26 +149,52 @@ function stopCamera() {
 }
 
 function wait(milliseconds) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      if (activeWaitTimer === timer) {
+        activeWaitTimer = null;
+        activeWaitResolver = null;
+      }
+      resolve();
+    }, milliseconds);
+    activeWaitTimer = timer;
+    activeWaitResolver = resolve;
+  });
 }
 
-async function runCountdown() {
+function cancelActiveWait() {
+  if (activeWaitTimer === null) return;
+  window.clearTimeout(activeWaitTimer);
+  const resolveWait = activeWaitResolver;
+  activeWaitTimer = null;
+  activeWaitResolver = null;
+  if (resolveWait) resolveWait();
+}
+
+async function runCountdown(runId) {
   countdown.hidden = false;
   for (const number of [3, 2, 1]) {
+    if (runId !== captureRunId) return false;
     countdown.textContent = number;
     await wait(1000);
+    if (runId !== captureRunId) return false;
   }
   countdown.hidden = true;
+  return true;
 }
 
 // Let the paper develop for five seconds before showing the finished strip.
-async function runDevelopingScreen() {
+async function runDevelopingScreen(runId) {
   await drawStrip(developingStrip, selectedDesign, photos, isBlackAndWhite ? "bw" : "color");
-  showScreen(developingScreen);
+  if (runId !== captureRunId) return false;
+  showScreen(developingScreen, "replace");
   for (let seconds = 5; seconds >= 1; seconds -= 1) {
+    if (runId !== captureRunId) return false;
     developCountdown.textContent = `ready in ${seconds}`;
     await wait(1000);
+    if (runId !== captureRunId) return false;
   }
+  return true;
 }
 
 function capturePhoto() {
@@ -176,23 +235,27 @@ function applyProgressDesign() {
 
 async function takeFourPhotos() {
   if (isCapturing || !cameraStream) return;
+  const runId = ++captureRunId;
   isCapturing = true;
   photos = [];
   shotStatus.hidden = true;
   takePhotosButton.disabled = true;
 
   for (let index = 0; index < 4; index += 1) {
+    if (runId !== captureRunId) return;
     shotStatus.textContent = `Photo ${index + 1} of 4 · get cozy!`;
-    await runCountdown();
+    const countdownFinished = await runCountdown(runId);
+    if (!countdownFinished || runId !== captureRunId) return;
     capturePhoto();
     if (index < 3) await wait(1000);
   }
 
   isCapturing = false;
-  await runDevelopingScreen();
+  const developingFinished = await runDevelopingScreen(runId);
+  if (!developingFinished || runId !== captureRunId) return;
+  showScreen(reviewScreen, "replace");
   await renderReview();
-  stopCamera();
-  showScreen(reviewScreen);
+  if (runId !== captureRunId) return;
 }
 
 function loadPhoto(source) {
@@ -214,9 +277,10 @@ function drawPhotoCover(context, image, x, y, width, height) {
 }
 
 // Draw the tape into the strip so the preview and download stay identical.
-function drawWashiTape(context, centerX, centerY) {
+function drawWashiTape(context, centerX, centerY, scale) {
   context.save();
   context.translate(centerX, centerY);
+  context.scale(scale, scale);
   context.rotate(-0.035);
   context.fillStyle = "rgba(242, 217, 160, 0.82)";
   context.fillRect(-70, -13, 140, 26);
@@ -235,12 +299,13 @@ function drawWashiTape(context, centerX, centerY) {
 }
 
 // Draw small margin decorations without entering the photo area.
-function drawMarginDecoration(context, type, x, y, color) {
+function drawMarginDecoration(context, type, x, y, color, scale) {
   context.save();
   context.translate(x, y);
+  context.scale(scale, scale);
   context.strokeStyle = color;
   context.fillStyle = color;
-  context.lineWidth = 2.5;
+  context.lineWidth = Math.max(1, Math.round(2.5 * scale)) / scale;
   context.lineCap = "round";
   context.lineJoin = "round";
 
@@ -281,7 +346,7 @@ function drawMarginDecoration(context, type, x, y, color) {
   context.restore();
 }
 
-function drawStripDecorations(context, design, width) {
+function drawStripDecorations(context, design, width, scale) {
   const type = design.decoration;
   if (type === "none") return;
   const colorByType = {
@@ -292,9 +357,10 @@ function drawStripDecorations(context, design, width) {
   };
   const color = colorByType[type] || design.border;
   const marks = [250, 620, 990, 1360, 1730];
-  marks.forEach((y, index) => {
-    drawMarginDecoration(context, type, 22, y, color);
-    drawMarginDecoration(context, type, width - 22, y + (index % 2 ? 32 : -24), color);
+  marks.forEach((baseY, index) => {
+    const y = Math.round(baseY * scale);
+    drawMarginDecoration(context, type, Math.round(22 * scale), y, color, scale);
+    drawMarginDecoration(context, type, width - Math.round(22 * scale), y + Math.round((index % 2 ? 32 : -24) * scale), color, scale);
   });
 }
 
@@ -306,22 +372,35 @@ async function drawStrip(targetCanvas, design, photoSources, filter) {
   const loadedPhotos = await Promise.all(sources.map((source) => source ? loadPhoto(source) : null));
   if (stripDrawVersions.get(targetCanvas) !== drawVersion) return;
 
-  const width = 600;
-  const padding = 48;
-  const photoWidth = width - padding * 2;
-  const photoHeight = photoWidth * 0.75;
-  const gap = 60;
-  const top = 72;
-  const bottomPadding = 156;
-  const height = top + loadedPhotos.length * photoHeight + (loadedPhotos.length - 1) * gap + bottomPadding;
+  // Use the rendered width as the CSS size, then draw at device resolution.
+  const parent = targetCanvas.parentElement;
+  const parentWidth = parseFloat(getComputedStyle(parent).width) || parent.getBoundingClientRect().width;
+  const displayWidth = Math.max(1, Math.round(parentWidth));
+  const displayHeight = Math.round(displayWidth * 3.2);
+  const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
+  const width = Math.max(1, Math.round(displayWidth * pixelRatio));
+  const height = Math.max(1, Math.round(displayHeight * pixelRatio));
+  const scale = width / 600;
+  const paddingPixels = Math.round(48 * scale);
+  const photoWidthPixels = width - paddingPixels * 2;
+  const photoHeightPixels = Math.round(photoWidthPixels * 0.75);
+  const gapPixels = Math.round(60 * scale);
+  const topPixels = Math.round(72 * scale);
+  const padding = paddingPixels;
+  const photoWidth = photoWidthPixels;
+  const photoHeight = photoHeightPixels;
+  const gap = gapPixels;
+  const top = topPixels;
   const context = targetCanvas.getContext("2d");
+  targetCanvas.style.width = `${displayWidth}px`;
+  targetCanvas.style.height = `${displayHeight}px`;
   targetCanvas.width = width;
   targetCanvas.height = height;
 
   context.fillStyle = design.background;
   context.fillRect(0, 0, width, height);
-  drawWashiTape(context, width / 2, 27);
-  drawStripDecorations(context, design, width);
+  drawWashiTape(context, width / 2, Math.round(27 * scale), scale);
+  drawStripDecorations(context, design, width, scale);
 
   loadedPhotos.forEach((image, index) => {
     const y = top + index * (photoHeight + gap);
@@ -335,17 +414,21 @@ async function drawStrip(targetCanvas, design, photoSources, filter) {
       context.fillRect(padding, y, photoWidth, photoHeight);
     }
     context.strokeStyle = design.border;
-    context.lineWidth = Math.max(1, design.borderWidth);
-    if (design.slotBorderStyle === "dashed") context.setLineDash([10, 8]);
-    else if (design.slotBorderStyle === "dotted") context.setLineDash([2, 7]);
+    const borderPixels = Math.max(1, Math.round(design.borderWidth * scale));
+    context.lineWidth = borderPixels;
+    if (design.slotBorderStyle === "dashed") context.setLineDash([Math.max(1, Math.round(10 * scale)), Math.max(1, Math.round(8 * scale))]);
+    else if (design.slotBorderStyle === "dotted") context.setLineDash([Math.max(1, Math.round(2 * scale)), Math.max(1, Math.round(7 * scale))]);
     else context.setLineDash([]);
-    context.strokeRect(padding, y, photoWidth, photoHeight);
+    const slotOffset = borderPixels % 2 ? 0.5 : 0;
+    context.strokeRect(padding + slotOffset, y + slotOffset, photoWidth - borderPixels, photoHeight - borderPixels);
   });
 
   context.setLineDash([]);
   context.strokeStyle = design.border;
-  context.lineWidth = design.borderWidth;
-  context.strokeRect(1, 1, width - 2, height - 2);
+  const outerBorderPixels = Math.max(1, Math.round(design.borderWidth * scale));
+  context.lineWidth = outerBorderPixels;
+  const outerOffset = outerBorderPixels % 2 ? 0.5 : 0;
+  context.strokeRect(outerOffset, outerOffset, width - outerBorderPixels, height - outerBorderPixels);
 }
 
 // Draw the selected design with the current photos and filter.
@@ -381,7 +464,22 @@ function clearReview() {
   applyProgressDesign();
 }
 
-startButton.addEventListener("click", async () => {
+function cancelCapture(discardPhotos) {
+  captureRunId += 1;
+  cancelActiveWait();
+  isCapturing = false;
+  countdown.hidden = true;
+  takePhotosButton.disabled = false;
+
+  if (discardPhotos) {
+    photos = [];
+    clearReview();
+    shotStatus.hidden = false;
+    shotStatus.textContent = "Ready when you are · 4 photos";
+  }
+}
+
+startButton.addEventListener("click", () => {
   openDesignPicker();
 });
 
@@ -392,11 +490,10 @@ selectStripButton.addEventListener("click", async () => {
   selectedDesign = stripDesigns[previewDesignIndex];
   applyProgressDesign();
   if (photos.length === 4) {
-    await renderReview();
     showScreen(reviewScreen);
+    await renderReview();
   } else {
     showScreen(boothScreen);
-    await startCamera();
   }
 });
 
@@ -436,13 +533,62 @@ retakeButton.addEventListener("click", async () => {
   clearReview();
   shotStatus.hidden = false;
   shotStatus.textContent = "Ready when you are · 4 photos";
+  showScreen(pickScreen, "replace");
   showScreen(boothScreen);
-  await startCamera();
 });
 
 filterToggles.forEach((toggle) => {
   toggle.addEventListener("click", () => setPhotoFilter(!isBlackAndWhite));
 });
+
+window.addEventListener("resize", () => {
+  requestAnimationFrame(() => {
+    if (!pickScreen.hidden) renderDesignPicker(0);
+    if (!reviewScreen.hidden && photos.length === 4) renderReview();
+  });
+});
+
+window.addEventListener("popstate", async (event) => {
+  let nextScreenName = event.state && screenNamesHasName(event.state.screen)
+    ? event.state.screen
+    : "landing";
+
+  // Developing replaces the booth entry, so a forward action must not revive an old wait.
+  if (nextScreenName === "developing") {
+    cancelCapture(false);
+    nextScreenName = "pick";
+    history.replaceState({ screen: "pick" }, "", "#pick");
+  }
+
+  if (activeScreenName === "booth" && nextScreenName !== "booth") {
+    cancelCapture(photos.length !== 4);
+  } else if (activeScreenName === "developing" && nextScreenName !== "developing") {
+    cancelCapture(false);
+  }
+
+  if (nextScreenName === "review" && photos.length !== 4) {
+    nextScreenName = "landing";
+    history.replaceState({ screen: "landing" }, "", "#landing");
+  } else if (!event.state || !screenNamesHasName(event.state.screen)) {
+    history.replaceState({ screen: nextScreenName }, "", `#${nextScreenName}`);
+  }
+
+  const nextScreen = [...screenNames.entries()].find(([, name]) => name === nextScreenName)[0];
+  showScreen(nextScreen, "none");
+  if (nextScreenName === "pick") {
+    previewDesignIndex = stripDesigns.indexOf(selectedDesign);
+    renderDesignPicker(0);
+  } else if (nextScreenName === "review") {
+    await renderReview();
+  }
+});
+
+function screenNamesHasName(name) {
+  return [...screenNames.values()].includes(name);
+}
+
+// Ignore any direct screen hash until the page has created its in-memory state.
+history.replaceState({ screen: "landing" }, "", "#landing");
 
 saveStripButton.addEventListener("click", () => {
   const downloadLink = document.createElement("a");
