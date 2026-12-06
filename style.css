@@ -86,6 +86,29 @@ button { font: inherit; }
 .button-outline { background: transparent; color: var(--ink); }
 .start-button { min-width: 150px; margin-top: 0; border: 1.5px solid var(--ink); background: var(--blush); color: var(--ink); }
 
+/* Strip design picker: small round arrows frame the taped preview. */
+.pick-screen { padding-top: 28px; padding-bottom: 30px; }
+.pick-title { margin: 0 0 12px; font: 2rem/1.1 var(--font-hand); }
+.strip-picker { display: flex; align-items: center; justify-content: center; gap: clamp(4px, 2vw, 14px); }
+.picker-arrow { display: grid; width: 48px; min-width: 48px; height: 48px; place-items: center; padding: 0 0 4px; border: 1px solid var(--ink); border-radius: 50%; background: #FBF6EE; color: var(--ink); cursor: pointer; font: 2rem/1 var(--font-hand); box-shadow: 0 2px 5px rgb(74 59 50 / 8%); transition: transform 140ms ease, box-shadow 140ms ease; }
+.picker-arrow:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgb(74 59 50 / 12%); }
+.picker-arrow:active { transform: translateY(1px); box-shadow: none; }
+.picker-arrow:focus-visible, .select-strip-button:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+.pick-preview-area { flex: 0 1 240px; min-width: 0; touch-action: pan-y; }
+.pick-strip-preview { display: block; width: 100%; height: auto; overflow: visible; border-radius: 2px; box-shadow: 0 8px 20px rgb(74 59 50 / 13%); transform: rotate(1.5deg); transform-origin: top center; }
+.pick-strip-preview.slide-left { animation: design-slide-left 300ms ease both; }
+.pick-strip-preview.slide-right { animation: design-slide-right 300ms ease both; }
+.design-dots { display: flex; justify-content: center; gap: 9px; min-height: 20px; margin: 14px 0 8px; }
+.design-dot { width: 8px; height: 8px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; }
+.design-dot.active { background: var(--ink); transform: scale(1.2); }
+.select-row { display: flex; align-items: center; justify-content: center; gap: 11px; }
+.select-strip-button { display: grid; width: 62px; min-width: 62px; height: 62px; place-items: center; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--sage); cursor: pointer; transition: transform 150ms ease, box-shadow 150ms ease; }
+.select-strip-button:hover { transform: translateY(-2px); box-shadow: 0 4px 9px rgb(74 59 50 / 12%); }
+.select-strip-button:active { transform: translateY(1px) scale(.97); }
+.select-light { width: 11px; height: 11px; border: 1px solid var(--ink); border-radius: 50%; background: var(--butter); box-shadow: 0 0 8px rgb(242 217 160 / 82%); }
+.select-caption { font: 1.7rem var(--font-hand); }
+.change-strip-button { display: block; min-height: 44px; margin: 4px auto 0; padding: 6px 12px; border: 0; background: transparent; color: var(--ink); cursor: pointer; font: 1.2rem var(--font-hand); text-decoration: underline; text-underline-offset: 3px; }
+
 /* The sample strip and its little paper decorations are CSS-only. */
 .landing { padding-top: 38px; padding-bottom: 34px; }
 .landing-art { position: relative; width: min(100%, 310px); height: auto; margin: 8px auto 0; padding: 22px 0 36px; }
@@ -205,6 +228,8 @@ button { font: inherit; }
 @keyframes photo-pop { from { opacity: .5; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes print-slide { from { opacity: 0; transform: translateY(-70px) rotate(0); } to { opacity: 1; transform: translateY(0) rotate(1.5deg); } }
 @keyframes screen-arrive { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes design-slide-left { from { opacity: .35; translate: 12px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes design-slide-right { from { opacity: .35; translate: -12px 0; } to { opacity: 1; translate: 0 0; } }
 
 @media (min-width: 700px) {
   .app-shell { width: min(100% - 48px, 600px); }
@@ -251,6 +276,6 @@ button { font: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .sample-strip, .doodle, .countdown, .progress-slot.filled, .printed-strip-wrap, .screen { animation: none !important; }
+  .sample-strip, .doodle, .countdown, .progress-slot.filled, .printed-strip-wrap, .pick-strip-preview, .screen { animation: none !important; }
   .ticket-stub, .say-cheese, .note-butter, .note-blush, .note-sage, .side-doodles span, .how-spark { animation: none !important; }
 }

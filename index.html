@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="themes.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -52,6 +53,24 @@
         <div class="sticky-note note-sage">3. grab your strip</div>
         <span class="how-spark" aria-hidden="true">✿</span>
       </aside>
+    </section>
+
+    <section id="pick-screen" class="screen pick-screen" aria-labelledby="pick-title" hidden>
+      <p id="pick-title" class="pick-title">pick a strip you like</p>
+      <div class="strip-picker">
+        <button id="previous-design" class="picker-arrow" type="button" aria-label="Previous strip design">‹</button>
+        <div id="pick-preview-area" class="pick-preview-area">
+          <canvas id="pick-strip-preview" class="pick-strip-preview" aria-label="Preview of the selected photo strip design"></canvas>
+        </div>
+        <button id="next-design" class="picker-arrow" type="button" aria-label="Next strip design">›</button>
+      </div>
+      <div id="design-dots" class="design-dots" aria-label="Strip design position"></div>
+      <div class="select-row">
+        <button id="select-strip-button" class="select-strip-button" type="button" aria-label="Select this strip design">
+          <span class="select-light" aria-hidden="true"></span>
+        </button>
+        <span class="select-caption">select</span>
+      </div>
     </section>
 
     <section id="booth-screen" class="screen booth" aria-labelledby="booth-title" hidden>
@@ -118,6 +137,7 @@
         <button id="retake-button" class="button button-outline" type="button">retake</button>
         <button id="save-strip-button" class="button button-blush" type="button">save my strip</button>
       </div>
+      <button id="change-strip-button" class="change-strip-button" type="button">change strip</button>
       <p class="privacy-note">Your photos stay right here on your device.</p>
     </section>
 
