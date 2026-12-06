@@ -12,10 +12,12 @@ const flash = document.querySelector("#flash");
 const cameraMessage = document.querySelector("#camera-message");
 const shotStatus = document.querySelector("#shot-status");
 const photoStrip = document.querySelector("#photo-strip");
+const photoSlots = document.querySelectorAll(".progress-slot");
 
 let cameraStream = null;
 let photos = [];
 let isCapturing = false;
+let stripRenderId = 0;
 
 // Switch between the three screens and keep the hidden screen out of view.
 function showScreen(screen) {
@@ -92,10 +94,19 @@ function capturePhoto() {
   context.scale(-1, 1);
   context.drawImage(video, 0, 0, width, height);
   photos.push(canvas.toDataURL("image/jpeg", 0.92));
+  showPhotoProgress(photos.length - 1, photos[photos.length - 1]);
   flash.classList.remove("active");
   // Restart the flash animation when each frame is captured.
   void flash.offsetWidth;
   flash.classList.add("active");
+}
+
+// Fill one small booth slot as each photo is taken.
+function showPhotoProgress(index, photo) {
+  const slot = photoSlots[index];
+  if (!slot) return;
+  slot.style.backgroundImage = `url("${photo}")`;
+  slot.classList.add("filled");
 }
 
 async function takeFourPhotos() {
@@ -117,22 +128,77 @@ async function takeFourPhotos() {
   showScreen(reviewScreen);
 }
 
-function renderReview() {
-  photoStrip.replaceChildren();
-  photos.forEach((photo, index) => {
-    const image = document.createElement("img");
-    image.src = photo;
-    image.alt = `Photo ${index + 1} of 4`;
-    photoStrip.append(image);
+function loadPhoto(source) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = source;
+  });
+}
+
+function drawPhotoCover(context, image, x, y, width, height) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const cropWidth = width / scale;
+  const cropHeight = height / scale;
+  const cropX = (image.width - cropWidth) / 2;
+  const cropY = (image.height - cropHeight) / 2;
+  context.drawImage(image, cropX, cropY, cropWidth, cropHeight, x, y, width, height);
+}
+
+// Draw the printed scrapbook strip and fill its four photo progress slots.
+async function renderReview() {
+  const thisRender = ++stripRenderId;
+  const loadedPhotos = await Promise.all(photos.map(loadPhoto));
+  if (thisRender !== stripRenderId) return;
+
+  const width = 420;
+  const padding = 30;
+  const photoWidth = width - padding * 2;
+  const photoHeight = photoWidth * 0.75;
+  const gap = 13;
+  const footerHeight = 78;
+  const top = 28;
+  const height = top + loadedPhotos.length * photoHeight + Math.max(0, loadedPhotos.length - 1) * gap + footerHeight;
+  const context = photoStrip.getContext("2d");
+  photoStrip.width = width;
+  photoStrip.height = height;
+
+  context.fillStyle = "#FBF6EE";
+  context.fillRect(0, 0, width, height);
+  loadedPhotos.forEach((image, index) => {
+    const y = top + index * (photoHeight + gap);
+    context.save();
+    context.filter = "sepia(0.13) saturate(0.92)";
+    drawPhotoCover(context, image, padding, y, photoWidth, photoHeight);
+    context.restore();
+    context.strokeStyle = "rgba(74, 59, 50, 0.28)";
+    context.lineWidth = 1;
+    context.strokeRect(padding, y, photoWidth, photoHeight);
+
+    showPhotoProgress(index, photos[index]);
+  });
+
+  context.strokeStyle = "#4A3B32";
+  context.lineWidth = 2;
+  context.strokeRect(1, 1, width - 2, height - 2);
+  context.fillStyle = "#4A3B32";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = "32px Caveat, cursive";
+  context.fillText("cozy clicks · vidhi.builds", width / 2, height - 39);
+}
+
+function clearReview() {
+  stripRenderId += 1;
+  photoStrip.getContext("2d").clearRect(0, 0, photoStrip.width, photoStrip.height);
+  photoSlots.forEach((slot) => {
+    slot.classList.remove("filled");
+    slot.style.backgroundImage = "none";
   });
 }
 
 startButton.addEventListener("click", async () => {
-  if (startButton.disabled) return;
-  startButton.disabled = true;
-  landingScreen.classList.add("landing--entering");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  await wait(reducedMotion ? 0 : 800);
   showScreen(boothScreen);
   await startCamera();
 });
@@ -141,7 +207,7 @@ takePhotosButton.addEventListener("click", takeFourPhotos);
 
 retakeButton.addEventListener("click", async () => {
   photos = [];
-  photoStrip.replaceChildren();
+  clearReview();
   shotStatus.textContent = "Ready when you are · 4 photos";
   showScreen(boothScreen);
   await startCamera();
