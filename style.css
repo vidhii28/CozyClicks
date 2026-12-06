@@ -338,3 +338,21 @@ button { font: inherit; }
   .develop-strip { translate: 0 0; animation: develop-fade 5s ease-out forwards !important; }
   .ticket-stub, .say-cheese, .note-butter, .note-blush, .note-sage, .side-doodles span, .how-spark { animation: none !important; }
 }
+
+/* Small sound controls sit in their own row so they never cover screen content. */
+.screen-audio-control { display: flex; min-height: 44px; justify-content: flex-end; margin: -10px -10px 8px; }
+.mute-toggle { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: #FBF6EE; color: var(--ink); cursor: pointer; }
+.mute-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mute-slash { display: none; }
+.mute-toggle.is-muted .mute-slash { display: block; }
+.mute-toggle:focus-visible, .upload-button:focus-visible { outline: 3px solid var(--sage); outline-offset: 2px; }
+
+/* Upload stays quiet until the camera is unavailable, when it becomes the main action. */
+.upload-button { display: block; min-height: 44px; margin: 10px auto 0; padding: 8px 15px; border: 1px solid rgb(74 59 50 / 45%); border-radius: 999px; background: #FBF6EE; color: var(--ink); cursor: pointer; font: 14px var(--font-label); letter-spacing: .04em; text-transform: lowercase; }
+.upload-button:disabled { cursor: wait; opacity: .6; }
+.upload-message, .message { color: var(--ink); font: 14px/1.45 var(--font-label); letter-spacing: .04em; }
+.upload-message { margin: 8px auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.camera-unavailable .capture-button { display: none; }
+.camera-unavailable .upload-button { min-width: 190px; padding: 13px 20px; border: 1.5px solid var(--ink); background: var(--blush); box-shadow: 0 3px 12px rgb(74 59 50 / 10%); }
+.camera-unavailable .message { margin-top: 0; }

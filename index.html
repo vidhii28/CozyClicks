@@ -27,6 +27,7 @@
       </aside>
 
       <div class="landing-center">
+        <div class="screen-audio-control"><button class="mute-toggle" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z M16 9a5 5 0 0 1 0 6 M18.5 6.5a8.5 8.5 0 0 1 0 11"/><path class="mute-slash" d="m4 4 16 16"/></svg></button></div>
         <div class="marquee-sign">
           <div class="marquee-bulbs bulbs-a" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
           <div class="marquee-bulbs bulbs-b" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -60,6 +61,7 @@
     </section>
 
     <section id="pick-screen" class="screen pick-screen" aria-labelledby="pick-title" hidden>
+      <div class="screen-audio-control"><button class="mute-toggle" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z M16 9a5 5 0 0 1 0 6 M18.5 6.5a8.5 8.5 0 0 1 0 11"/><path class="mute-slash" d="m4 4 16 16"/></svg></button></div>
       <p id="pick-title" class="pick-title">pick a strip you like</p>
       <div class="strip-picker">
         <button id="previous-design" class="picker-arrow" type="button" aria-label="Previous strip design">‹</button>
@@ -78,6 +80,7 @@
     </section>
 
     <section id="booth-screen" class="screen booth" aria-labelledby="booth-title" hidden>
+      <div class="screen-audio-control"><button class="mute-toggle" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z M16 9a5 5 0 0 1 0 6 M18.5 6.5a8.5 8.5 0 0 1 0 11"/><path class="mute-slash" d="m4 4 16 16"/></svg></button></div>
       <header class="screen-heading">
         <p class="little-label">your little moment</p>
         <h1 id="booth-title">Photo booth</h1>
@@ -111,10 +114,14 @@
         <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 10h5l2-3h8l2 3h5v15H5z"/><circle cx="16" cy="17" r="5"/></svg>
         <span>Take photos</span>
       </button>
+      <button id="upload-photos-button" class="upload-button" type="button">or upload 4 photos</button>
+      <input id="photo-upload-input" class="visually-hidden" type="file" accept="image/*" multiple>
+      <p id="upload-message" class="upload-message" role="status" aria-live="polite" hidden></p>
       <p class="privacy-note">Only on your device · no uploads</p>
     </section>
 
     <section id="developing-screen" class="screen developing-screen" aria-labelledby="developing-title" hidden>
+      <div class="screen-audio-control"><button class="mute-toggle" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z M16 9a5 5 0 0 1 0 6 M18.5 6.5a8.5 8.5 0 0 1 0 11"/><path class="mute-slash" d="m4 4 16 16"/></svg></button></div>
       <p id="developing-title" class="developing-line">
         <span class="typewriter-copy">developing your strip</span><span class="developing-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
       </p>
@@ -130,6 +137,7 @@
     </section>
 
     <section id="review-screen" class="screen review" aria-labelledby="review-title" hidden>
+      <div class="screen-audio-control"><button class="mute-toggle" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z M16 9a5 5 0 0 1 0 6 M18.5 6.5a8.5 8.5 0 0 1 0 11"/><path class="mute-slash" d="m4 4 16 16"/></svg></button></div>
       <header class="screen-heading">
         <p class="little-label">a set of tiny memories</p>
         <h1 id="review-title">Your photo strip</h1>
@@ -154,6 +162,7 @@
       <div class="review-actions">
         <button id="retake-button" class="button button-outline" type="button">retake</button>
         <button id="save-strip-button" class="button button-blush" type="button">save my strip</button>
+        <button id="share-strip-button" class="button button-blush" type="button" hidden>share</button>
       </div>
       <button id="change-strip-button" class="change-strip-button" type="button">change strip</button>
       <p class="privacy-note">Your photos stay right here on your device.</p>

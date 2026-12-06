@@ -22,6 +22,11 @@ const takePhotosButton = document.querySelector("#take-photos-button");
 const retakeButton = document.querySelector("#retake-button");
 const changeStripButton = document.querySelector("#change-strip-button");
 const saveStripButton = document.querySelector("#save-strip-button");
+const shareStripButton = document.querySelector("#share-strip-button");
+const uploadPhotosButton = document.querySelector("#upload-photos-button");
+const photoUploadInput = document.querySelector("#photo-upload-input");
+const uploadMessage = document.querySelector("#upload-message");
+const muteButtons = document.querySelectorAll(".mute-toggle");
 const video = document.querySelector("#camera-video");
 const canvas = document.querySelector("#capture-canvas");
 const countdown = document.querySelector("#countdown");
@@ -47,6 +52,8 @@ let isBlackAndWhite = false;
 let selectedDesign = stripDesigns[0];
 let previewDesignIndex = 0;
 let pointerStartX = null;
+let audioContext = null;
+let isMuted = false;
 const stripDrawVersions = new WeakMap();
 
 // Show one screen, update the address, and manage the camera at screen boundaries.
@@ -100,12 +107,12 @@ function cycleDesign(direction) {
 
 async function startCamera() {
   const requestId = ++cameraRequestId;
+  boothScreen.classList.remove("camera-unavailable");
   cameraMessage.hidden = true;
   takePhotosButton.disabled = true;
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    cameraMessage.textContent = "This browser can't access a camera here. Open Cozy Clicks on localhost or a secure (https) connection and try again.";
-    cameraMessage.hidden = false;
+    showCameraUnavailable("A camera isn't available here, but you can still make a strip with 4 photos.");
     return;
   }
 
@@ -124,19 +131,24 @@ async function startCamera() {
     takePhotosButton.disabled = false;
   } catch (error) {
     if (requestId !== cameraRequestId || activeScreenName !== "booth") return;
-    cameraMessage.textContent = getCameraErrorMessage(error);
-    cameraMessage.hidden = false;
+    showCameraUnavailable(getCameraErrorMessage(error));
   }
+}
+
+function showCameraUnavailable(message) {
+  cameraMessage.textContent = message;
+  cameraMessage.hidden = false;
+  boothScreen.classList.add("camera-unavailable");
 }
 
 function getCameraErrorMessage(error) {
   if (error.name === "NotAllowedError" || error.name === "SecurityError") {
-    return "Camera access was blocked. Allow camera permission in your browser settings, then tap Retake to try again.";
+    return "No worries if you prefer not to use a camera. Choose 4 photos below to make your strip.";
   }
   if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
-    return "We couldn't find a camera on this device. Connect a camera and tap Retake to try again.";
+    return "No camera found. Choose 4 photos below to make your strip.";
   }
-  return "We couldn't start your camera. Check that it's connected and not being used by another app, then tap Retake to try again.";
+  return "Your camera isn't ready, but you can still choose 4 photos below.";
 }
 
 function stopCamera() {
@@ -146,6 +158,66 @@ function stopCamera() {
     cameraStream = null;
   }
   video.srcObject = null;
+}
+
+// Audio starts only after a user gesture, as required by browser autoplay rules.
+function ensureAudioContext() {
+  if (!audioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) audioContext = new AudioContextClass();
+  }
+  if (audioContext && audioContext.state === "suspended") audioContext.resume();
+}
+
+function playTone(frequency, duration, volume, type = "sine") {
+  if (isMuted || !audioContext) return;
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime;
+  filter.type = "lowpass";
+  filter.frequency.value = 1800;
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  oscillator.connect(filter).connect(gain).connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration + 0.01);
+}
+
+function playNoisePulse(delay = 0, duration = 0.09, cutoff = 900, volume = 0.16) {
+  if (isMuted || !audioContext) return;
+  const sampleRate = audioContext.sampleRate;
+  const buffer = audioContext.createBuffer(1, Math.ceil(sampleRate * duration), sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let index = 0; index < samples.length; index += 1) {
+    samples[index] = Math.random() * 2 - 1;
+  }
+
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+  const startAt = audioContext.currentTime + delay;
+  filter.type = "lowpass";
+  filter.frequency.value = cutoff;
+  gain.gain.setValueAtTime(volume, startAt);
+  gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+  source.buffer = buffer;
+  source.connect(filter).connect(gain).connect(audioContext.destination);
+  source.start(startAt);
+}
+
+function playShutter() {
+  playNoisePulse(0, 0.075, 1200, 0.13);
+  playTone(105, 0.12, 0.11, "triangle");
+}
+
+function playPrinterBuzz() {
+  playNoisePulse(0, 0.11, 650, 0.14);
+  playNoisePulse(0.18, 0.1, 560, 0.13);
+  playNoisePulse(0.36, 0.11, 700, 0.14);
 }
 
 function wait(milliseconds) {
@@ -176,6 +248,7 @@ async function runCountdown(runId) {
   for (const number of [3, 2, 1]) {
     if (runId !== captureRunId) return false;
     countdown.textContent = number;
+    playTone(760, 0.065, 0.12);
     await wait(1000);
     if (runId !== captureRunId) return false;
   }
@@ -191,10 +264,21 @@ async function runDevelopingScreen(runId) {
   for (let seconds = 5; seconds >= 1; seconds -= 1) {
     if (runId !== captureRunId) return false;
     developCountdown.textContent = `ready in ${seconds}`;
+    playPrinterBuzz();
     await wait(1000);
     if (runId !== captureRunId) return false;
   }
+  playTone(880, 0.24, 0.14);
+  playTone(1175, 0.3, 0.1);
   return true;
+}
+
+// Camera and uploaded sessions share the same developing and review screens.
+async function finishPhotoSession(runId) {
+  const developingFinished = await runDevelopingScreen(runId);
+  if (!developingFinished || runId !== captureRunId) return;
+  showScreen(reviewScreen, "replace");
+  await renderReview();
 }
 
 function capturePhoto() {
@@ -209,6 +293,7 @@ function capturePhoto() {
   context.translate(width, 0);
   context.scale(-1, 1);
   context.drawImage(video, 0, 0, width, height);
+  playShutter();
   photos.push(canvas.toDataURL("image/jpeg", 0.92));
   showPhotoProgress(photos.length - 1, photos[photos.length - 1]);
   flash.classList.remove("active");
@@ -240,6 +325,7 @@ async function takeFourPhotos() {
   photos = [];
   shotStatus.hidden = true;
   takePhotosButton.disabled = true;
+  uploadPhotosButton.disabled = true;
 
   for (let index = 0; index < 4; index += 1) {
     if (runId !== captureRunId) return;
@@ -251,11 +337,75 @@ async function takeFourPhotos() {
   }
 
   isCapturing = false;
-  const developingFinished = await runDevelopingScreen(runId);
-  if (!developingFinished || runId !== captureRunId) return;
-  showScreen(reviewScreen, "replace");
-  await renderReview();
-  if (runId !== captureRunId) return;
+  uploadPhotosButton.disabled = false;
+  await finishPhotoSession(runId);
+}
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("This photo could not be read."));
+    };
+    image.src = objectUrl;
+  });
+}
+
+// Center-crop uploads to the same landscape 4:3 photo shape used by the booth.
+async function cropUploadToPhoto(file) {
+  const image = await loadImageFile(file);
+  const aspectRatio = 4 / 3;
+  let cropWidth = image.width;
+  let cropHeight = image.height;
+  if (cropWidth / cropHeight > aspectRatio) cropWidth = cropHeight * aspectRatio;
+  else cropHeight = cropWidth / aspectRatio;
+  const sourceX = (image.width - cropWidth) / 2;
+  const sourceY = (image.height - cropHeight) / 2;
+  const uploadCanvas = document.createElement("canvas");
+  uploadCanvas.width = 1200;
+  uploadCanvas.height = 900;
+  uploadCanvas.getContext("2d").drawImage(
+    image, sourceX, sourceY, cropWidth, cropHeight, 0, 0, uploadCanvas.width, uploadCanvas.height
+  );
+  return uploadCanvas.toDataURL("image/jpeg", 0.92);
+}
+
+async function uploadFourPhotos(files) {
+  if (isCapturing) return;
+  const runId = ++captureRunId;
+  isCapturing = true;
+  photos = [];
+  shotStatus.hidden = true;
+  uploadMessage.hidden = true;
+  takePhotosButton.disabled = true;
+  uploadPhotosButton.disabled = true;
+  clearReview();
+  stopCamera();
+
+  try {
+    photos = await Promise.all(files.slice(0, 4).map(cropUploadToPhoto));
+    if (runId !== captureRunId) return;
+    photos.forEach((photo, index) => showPhotoProgress(index, photo));
+    isCapturing = false;
+    uploadPhotosButton.disabled = false;
+    await finishPhotoSession(runId);
+  } catch (error) {
+    if (runId !== captureRunId) return;
+    photos = [];
+    isCapturing = false;
+    clearReview();
+    takePhotosButton.disabled = true;
+    boothScreen.classList.add("camera-unavailable");
+    uploadPhotosButton.disabled = false;
+    uploadMessage.textContent = "we couldn't read those photos. please try another set.";
+    uploadMessage.hidden = false;
+  }
 }
 
 function loadPhoto(source) {
@@ -470,6 +620,7 @@ function cancelCapture(discardPhotos) {
   isCapturing = false;
   countdown.hidden = true;
   takePhotosButton.disabled = false;
+  uploadPhotosButton.disabled = false;
 
   if (discardPhotos) {
     photos = [];
@@ -528,6 +679,20 @@ pickPreviewArea.addEventListener("pointercancel", () => {
 
 takePhotosButton.addEventListener("click", takeFourPhotos);
 
+uploadPhotosButton.addEventListener("click", () => photoUploadInput.click());
+
+photoUploadInput.addEventListener("change", () => {
+  const files = Array.from(photoUploadInput.files || []);
+  photoUploadInput.value = "";
+  if (files.length < 4) {
+    uploadMessage.textContent = "please pick 4 photos";
+    uploadMessage.hidden = false;
+    return;
+  }
+  stopCamera();
+  uploadFourPhotos(files.slice(0, 4));
+});
+
 retakeButton.addEventListener("click", async () => {
   photos = [];
   clearReview();
@@ -546,6 +711,46 @@ window.addEventListener("resize", () => {
     if (!pickScreen.hidden) renderDesignPicker(0);
     if (!reviewScreen.hidden && photos.length === 4) renderReview();
   });
+});
+
+// Keep mute controls on every screen synchronized.
+muteButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    isMuted = !isMuted;
+    muteButtons.forEach((muteButton) => {
+      muteButton.classList.toggle("is-muted", isMuted);
+      muteButton.setAttribute("aria-pressed", String(isMuted));
+      muteButton.setAttribute("aria-label", isMuted ? "Unmute sounds" : "Mute sounds");
+    });
+  });
+});
+
+document.addEventListener("click", ensureAudioContext, { once: true });
+
+function supportsFileSharing() {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || typeof File === "undefined") return false;
+  try {
+    const sampleFile = new File([""], "cozy-clicks.png", { type: "image/png" });
+    return navigator.canShare({ files: [sampleFile] });
+  } catch (error) {
+    return false;
+  }
+}
+
+shareStripButton.hidden = !supportsFileSharing();
+
+shareStripButton.addEventListener("click", async () => {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || typeof File === "undefined") return;
+  photoStrip.toBlob(async (blob) => {
+    if (!blob) return;
+    const files = [new File([blob], "cozy-clicks-strip.png", { type: "image/png" })];
+    if (!navigator.canShare({ files })) return;
+    try {
+      await navigator.share({ files, text: "made with Cozy Clicks" });
+    } catch (error) {
+      // Share-sheet cancellation is expected; leave the review screen unchanged.
+    }
+  }, "image/png");
 });
 
 window.addEventListener("popstate", async (event) => {
