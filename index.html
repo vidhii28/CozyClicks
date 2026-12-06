@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F5F0">
+  <meta name="description" content="Cozy Clicks — a free, private photobooth by vidhi.builds.">
+  <title>Cozy Clicks — tiny memories</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Montserrat:wght@300&family=Patrick+Hand&family=Patrick+Hand+SC&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <section id="landing-screen" class="landing-scene" aria-labelledby="page-title">
+      <p class="landing-tagline" id="page-title">Cozy Clicks</p>
+      <p class="landing-subtitle">cozy clicks, tiny memories</p>
+
+      <!-- The booth drawing is kept in one SVG section so it can be swapped later. -->
+      <div class="booth-illustration">
+        <svg class="booth-art" viewBox="0 0 800 700" role="img" aria-labelledby="booth-title-art booth-description-art">
+          <title id="booth-title-art">Cozy Clicks vintage photobooth</title>
+          <desc id="booth-description-art">A hand-drawn booth with a curtain, stool and cat, photo strip window, fairy lights, and potted plant.</desc>
+          <defs>
+            <filter id="pen-wobble" x="-5%" y="-5%" width="110%" height="110%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="8" result="wobble" />
+              <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+          <g class="booth-lines" filter="url(#pen-wobble)" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Sign and main booth shape -->
+            <path d="M226 116 Q222 112 230 108 L574 108 Q581 111 578 118 L576 178 Q401 182 225 177 Z M240 125 Q400 128 566 124 L565 161 Q401 164 239 160 Z" />
+            <path d="M212 185 Q399 181 588 186 L596 584 Q401 590 204 583 Z M207 207 Q397 211 592 206" />
+            <!-- Window and small blank featured strips -->
+            <path d="M230 236 Q286 232 342 237 L342 345 Q285 348 229 344 Z M240 246 L332 247 L333 335 L239 335 Z" />
+            <path d="M252 257 L269 257 L269 325 L252 325 Z M279 257 L296 257 L296 325 L279 325 Z M306 257 L322 257 L322 325 L306 325 Z" stroke-width="2.5" />
+            <path d="M257 270 L264 270 M257 283 L264 283 M257 296 L264 296 M284 270 L291 270 M284 283 L291 283 M284 296 L291 296 M311 270 L318 270 M311 283 L318 283 M311 296 L318 296" stroke-width="1.5" />
+            <!-- Print slot -->
+            <path d="M250 365 L278 365 L278 388 L250 388 Z M253 394 L275 394 L275 448 L253 448 Z M259 401 L269 401 L269 441 L259 441 Z" stroke-width="3" />
+            <!-- Two curtain folds leave a clear entrance at the center -->
+            <path class="curtain curtain-left" d="M365 208 Q354 265 369 317 Q379 354 364 408 Q358 449 378 475 L401 467 Q388 431 400 389 Q411 345 395 305 Q382 264 394 209 Z" />
+            <path class="curtain curtain-right" d="M423 208 Q435 257 418 302 Q406 344 425 386 Q441 424 421 467 L447 476 Q469 443 452 395 Q438 354 453 310 Q467 260 452 208 Z" />
+            <!-- Stool, sitting cat, and little potted plant -->
+            <path d="M377 472 Q410 483 447 473 L447 487 Q411 501 376 487 Z M409 493 L414 556 M400 557 Q415 551 429 558 L432 565 Q415 572 397 565 Z" />
+            <path d="M391 455 L392 434 L405 442 Q416 436 427 443 L440 434 L441 457 Q443 472 426 476 L402 475 Q390 470 391 455 Z M400 454 Q403 452 406 454 M426 454 Q429 452 432 454 M411 462 Q416 466 421 462" stroke-width="3" />
+            <path d="M397 443 L401 450 L405 444 Z M388 469 Q379 477 387 483 Q395 486 400 478 M408 475 L410 480 M426 475 L428 480" stroke-width="2.5" />
+            <path d="M218 186 Q265 170 307 186 Q349 201 393 184 Q440 168 486 185 Q534 202 583 184" />
+            <path d="M246 181 L246 190 M281 179 L281 188 M319 188 L319 197 M357 191 L357 200 M398 181 L398 190 M439 177 L439 186 M479 184 L479 193 M521 192 L521 201 M559 189 L559 198" />
+            <path d="M106 554 Q143 548 180 554 L173 601 Q142 607 112 600 Z M143 553 Q143 527 126 514 M145 549 Q155 524 166 515 M140 543 Q139 518 143 500 M140 536 Q122 531 117 520 M148 538 Q165 536 173 524 M103 602 Q144 608 182 602" />
+          </g>
+          <!-- Pink is the only accent: fairy bulbs and the cat's inner ear. -->
+          <g class="pink-details">
+            <circle class="light light-one" cx="246" cy="195" r="7" /><circle class="light light-two" cx="319" cy="202" r="7" />
+            <circle class="light light-three" cx="398" cy="195" r="7" /><circle class="light light-four" cx="479" cy="198" r="7" />
+            <circle class="light light-five" cx="559" cy="203" r="7" /><path d="M400 445 L405 444 L405 450 Z" />
+          </g>
+          <!-- Handwritten labels and quick pen arrows -->
+          <g class="doodle-notes" filter="url(#pen-wobble)" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <text x="80" y="274">featured</text><text x="93" y="297">strips</text>
+            <path d="M145 304 Q175 322 212 317 M203 309 L213 317 L202 322" fill="none" />
+            <text x="603" y="294">step inside -&gt;</text>
+            <path d="M601 305 Q576 311 555 329 M566 318 L555 329 L570 328" fill="none" />
+            <circle cx="641" cy="409" r="48" fill="none" />
+            <text x="620" y="405">free</text><text x="615" y="428">· 4 pics ·</text>
+          </g>
+          <!-- Booth title sits over the sign lettering. -->
+          <text class="sign-lettering" filter="url(#pen-wobble)" x="400" y="153" text-anchor="middle">COZY CLICKS</text>
+        </svg>
+        <button id="start-button" class="enter-button" type="button">enter</button>
+      </div>
+      <p class="landing-credit">a tiny photobooth by vidhi.builds</p>
+    </section>
+
+    <section id="booth-screen" class="screen booth" aria-labelledby="booth-title" hidden>
+      <header class="screen-heading">
+        <p class="eyebrow">your little moment</p>
+        <h1 id="booth-title">Photo booth</h1>
+        <p id="shot-status" class="supporting-text">Ready when you are · 4 photos</p>
+      </header>
+      <div class="booth-body">
+        <div class="camera-frame">
+          <video id="camera-video" autoplay playsinline muted aria-label="Mirrored live camera preview"></video>
+          <div id="countdown" class="countdown" aria-live="assertive" hidden></div>
+          <div id="flash" class="flash" aria-hidden="true"></div>
+        </div>
+        <div class="camera-caption" aria-hidden="true">✳ &nbsp; eyes this way &nbsp; ✳</div>
+      </div>
+      <p id="camera-message" class="message" role="status" hidden></p>
+      <button id="take-photos-button" class="button button-primary" type="button" disabled><span class="shutter-dot" aria-hidden="true"></span> Take photos</button>
+      <p class="privacy-note">Only on your device · no uploads</p>
+    </section>
+
+    <section id="review-screen" class="screen review" aria-labelledby="review-title" hidden>
+      <header class="screen-heading">
+        <p class="eyebrow">a set of tiny memories</p>
+        <h1 id="review-title">Your photo strip</h1>
+        <p class="supporting-text">Four little moments, all yours.</p>
+      </header>
+      <div class="strip-mount">
+        <div id="photo-strip" class="photo-strip" aria-label="Your four photos"></div>
+        <p class="strip-caption">a little strip of you</p>
+      </div>
+      <button id="retake-button" class="button button-secondary" type="button">Retake</button>
+      <p class="privacy-note">Your photos stay right here on your device.</p>
+    </section>
+    <canvas id="capture-canvas" hidden></canvas>
+  </main>
+</body>
+</html>
