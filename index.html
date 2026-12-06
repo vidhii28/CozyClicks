@@ -15,26 +15,43 @@
 <body>
   <main class="app-shell">
     <section id="landing-screen" class="screen landing" aria-labelledby="page-title">
-      <p class="little-label">a tiny photobooth by vidhi.builds</p>
-      <h1 id="page-title">Cozy Clicks</h1>
-      <p class="tagline">tiny memories, taped in</p>
-
-      <div class="landing-art" aria-hidden="true">
-        <span class="doodle doodle-heart">♡</span>
-        <span class="doodle doodle-star">✳</span>
-        <span class="doodle doodle-spark">✦</span>
-        <span class="doodle doodle-dots">· · · ·</span>
-        <div class="sample-strip">
-          <span class="washi-tape" aria-hidden="true"></span>
-          <span class="sample-frame"></span>
-          <span class="sample-frame"></span>
-          <span class="sample-frame"></span>
-          <span class="sample-frame"></span>
+      <aside class="landing-side landing-left" aria-label="A little ticket and note">
+        <div class="ticket-stub">
+          <span class="ticket-heading">admit one</span>
+          <span class="ticket-copy">one tiny photobooth</span>
         </div>
+        <div class="side-doodles" aria-hidden="true"><span>♡</span><span>✳</span></div>
+        <div class="sticky-note say-cheese">say cheese!</div>
+      </aside>
+
+      <div class="landing-center">
+        <p class="little-label">a tiny photobooth by vidhi.builds</p>
+        <h1 id="page-title">Cozy Clicks</h1>
+        <p class="tagline">tiny memories, taped in</p>
+        <div class="landing-art" aria-hidden="true">
+          <span class="doodle doodle-heart">♡</span>
+          <span class="doodle doodle-star">✳</span>
+          <span class="doodle doodle-spark">✦</span>
+          <span class="doodle doodle-dots">· · · ·</span>
+          <div class="sample-strip">
+            <span class="washi-tape" aria-hidden="true"></span>
+            <span class="sample-frame"></span>
+            <span class="sample-frame"></span>
+            <span class="sample-frame"></span>
+            <span class="sample-frame"></span>
+          </div>
+        </div>
+        <button id="start-button" class="button button-blush start-button" type="button">step in</button>
+        <p class="privacy-note">Your photos stay right here on your device.</p>
       </div>
 
-      <button id="start-button" class="button button-blush start-button" type="button">step in</button>
-      <p class="privacy-note">Your photos stay right here on your device.</p>
+      <aside class="landing-side how-notes" aria-label="How it works">
+        <p class="how-title">how it works</p>
+        <div class="sticky-note note-butter">1. pick b&amp;w or color</div>
+        <div class="sticky-note note-blush">2. press take photos</div>
+        <div class="sticky-note note-sage">3. grab your strip</div>
+        <span class="how-spark" aria-hidden="true">✿</span>
+      </aside>
     </section>
 
     <section id="booth-screen" class="screen booth" aria-labelledby="booth-title" hidden>
@@ -51,13 +68,17 @@
         </div>
         <p class="camera-caption">smile, it's just us</p>
       </div>
-      <div class="filter-control">
-        <span class="filter-label">b&amp;w</span>
-        <label class="toggle-switch">
-          <input id="booth-filter-toggle" class="filter-input" type="checkbox" checked aria-label="Color photo mode">
-          <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-        </label>
-        <span class="filter-label">color</span>
+      <div class="filter-control" data-mode="color">
+        <span class="filter-label" data-filter-label="bw">b&amp;w</span>
+        <button id="booth-filter-toggle" class="lever-switch" type="button" role="switch" aria-checked="true" aria-label="Color photo mode">
+          <svg viewBox="0 0 72 58" aria-hidden="true">
+            <rect class="lever-plate" x="9" y="3" width="54" height="52" rx="9" />
+            <circle class="lever-screw" cx="17" cy="10" r="2.4" /><path class="screw-slit" d="M15.5 10h3" />
+            <circle class="lever-screw" cx="55" cy="48" r="2.4" /><path class="screw-slit" d="M53.5 48h3" />
+            <g class="lever-moving"><path class="lever-arm" d="M36 43V21" /><circle class="lever-knob" cx="36" cy="18" r="6.5" /></g>
+          </svg>
+        </button>
+        <span class="filter-label" data-filter-label="color">color</span>
       </div>
       <p id="camera-message" class="message" role="status" hidden></p>
       <div id="photo-progress" class="photo-progress" aria-label="Four photo slots" aria-live="polite">
@@ -79,16 +100,19 @@
       </header>
       <div class="print-slot" aria-hidden="true"></div>
       <div class="printed-strip-wrap">
-        <span class="washi-tape review-tape" aria-hidden="true"></span>
         <canvas id="photo-strip" class="printed-strip" aria-label="Your four photos, printed as a photo strip"></canvas>
       </div>
-      <div class="filter-control review-filter">
-        <span class="filter-label">b&amp;w</span>
-        <label class="toggle-switch">
-          <input id="review-filter-toggle" class="filter-input" type="checkbox" checked aria-label="Color photo mode">
-          <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-        </label>
-        <span class="filter-label">color</span>
+      <div class="filter-control review-filter" data-mode="color">
+        <span class="filter-label" data-filter-label="bw">b&amp;w</span>
+        <button id="review-filter-toggle" class="lever-switch" type="button" role="switch" aria-checked="true" aria-label="Color photo mode">
+          <svg viewBox="0 0 72 58" aria-hidden="true">
+            <rect class="lever-plate" x="9" y="3" width="54" height="52" rx="9" />
+            <circle class="lever-screw" cx="17" cy="10" r="2.4" /><path class="screw-slit" d="M15.5 10h3" />
+            <circle class="lever-screw" cx="55" cy="48" r="2.4" /><path class="screw-slit" d="M53.5 48h3" />
+            <g class="lever-moving"><path class="lever-arm" d="M36 43V21" /><circle class="lever-knob" cx="36" cy="18" r="6.5" /></g>
+          </svg>
+        </button>
+        <span class="filter-label" data-filter-label="color">color</span>
       </div>
       <div class="review-actions">
         <button id="retake-button" class="button button-outline" type="button">retake</button>

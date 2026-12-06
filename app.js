@@ -14,7 +14,7 @@ const cameraMessage = document.querySelector("#camera-message");
 const shotStatus = document.querySelector("#shot-status");
 const photoStrip = document.querySelector("#photo-strip");
 const photoSlots = document.querySelectorAll(".progress-slot");
-const filterToggles = document.querySelectorAll(".filter-input");
+const filterToggles = document.querySelectorAll(".lever-switch");
 
 let cameraStream = null;
 let photos = [];
@@ -149,6 +149,27 @@ function drawPhotoCover(context, image, x, y, width, height) {
   context.drawImage(image, cropX, cropY, cropWidth, cropHeight, x, y, width, height);
 }
 
+// Draw the tape into the strip so the preview and download stay identical.
+function drawWashiTape(context, centerX, centerY) {
+  context.save();
+  context.translate(centerX, centerY);
+  context.rotate(-0.035);
+  context.fillStyle = "rgba(242, 217, 160, 0.82)";
+  context.fillRect(-70, -13, 140, 26);
+  context.beginPath();
+  context.rect(-70, -13, 140, 26);
+  context.clip();
+  context.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  context.lineWidth = 3;
+  for (let x = -84; x < 84; x += 14) {
+    context.beginPath();
+    context.moveTo(x, -16);
+    context.lineTo(x + 20, 16);
+    context.stroke();
+  }
+  context.restore();
+}
+
 // Draw the printed scrapbook strip and fill its four photo progress slots.
 async function renderReview() {
   const thisRender = ++stripRenderId;
@@ -156,13 +177,13 @@ async function renderReview() {
   const loadedPhotos = await Promise.all(photos.map(loadPhoto));
   if (thisRender !== stripRenderId) return;
 
-  const width = 420;
-  const padding = 30;
+  const width = 600;
+  const padding = 48;
   const photoWidth = width - padding * 2;
   const photoHeight = photoWidth * 0.75;
-  const gap = 13;
-  const top = 28;
-  const bottomPadding = 46;
+  const gap = 60;
+  const top = 72;
+  const bottomPadding = 156;
   const height = top + loadedPhotos.length * photoHeight + Math.max(0, loadedPhotos.length - 1) * gap + bottomPadding;
   const context = photoStrip.getContext("2d");
   photoStrip.width = width;
@@ -170,6 +191,7 @@ async function renderReview() {
 
   context.fillStyle = "#FBF6EE";
   context.fillRect(0, 0, width, height);
+  drawWashiTape(context, width / 2, 27);
   loadedPhotos.forEach((image, index) => {
     const y = top + index * (photoHeight + gap);
     context.save();
@@ -193,8 +215,9 @@ async function renderReview() {
 function setPhotoFilter(blackAndWhite) {
   isBlackAndWhite = blackAndWhite;
   filterToggles.forEach((toggle) => {
-    toggle.checked = !isBlackAndWhite;
+    toggle.setAttribute("aria-checked", String(!isBlackAndWhite));
     toggle.setAttribute("aria-label", isBlackAndWhite ? "Black and white photo mode" : "Color photo mode");
+    toggle.closest(".filter-control").dataset.mode = isBlackAndWhite ? "bw" : "color";
   });
   video.classList.toggle("video-bw", isBlackAndWhite);
   if (!reviewScreen.hidden && photos.length) renderReview();
@@ -226,7 +249,7 @@ retakeButton.addEventListener("click", async () => {
 });
 
 filterToggles.forEach((toggle) => {
-  toggle.addEventListener("change", () => setPhotoFilter(!toggle.checked));
+  toggle.addEventListener("click", () => setPhotoFilter(!isBlackAndWhite));
 });
 
 saveStripButton.addEventListener("click", () => {
