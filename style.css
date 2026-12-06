@@ -84,22 +84,21 @@ button { font: inherit; }
 .button:disabled, .capture-button:disabled { cursor: wait; opacity: .6; }
 .button-blush { background: var(--blush); color: var(--ink); }
 .button-outline { background: transparent; color: var(--ink); }
-.start-button { min-width: 150px; margin-top: 24px; }
+.start-button { min-width: 150px; margin-top: 0; border: 1.5px solid var(--ink); background: var(--blush); color: var(--ink); }
 
 /* The sample strip and its little paper decorations are CSS-only. */
 .landing { padding-top: 38px; padding-bottom: 34px; }
-.landing-art { position: relative; width: min(100%, 310px); height: 390px; margin: 8px auto 0; }
+.landing-art { position: relative; width: min(100%, 310px); height: auto; margin: 8px auto 0; padding: 22px 0 36px; }
 .sample-strip {
-  position: absolute;
-  top: 22px;
-  left: 50%;
+  position: relative;
   display: grid;
-  width: 158px;
+  width: min(158px, 80vw);
   gap: 8px;
+  margin: 0 auto;
   padding: 17px 13px 19px;
   background: #FBF6EE;
   box-shadow: 0 8px 22px rgb(74 59 50 / 15%);
-  transform: translateX(-50%) rotate(-4deg);
+  transform: rotate(-4deg);
   animation: strip-float 5s ease-in-out infinite;
 }
 .sample-frame { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid rgb(74 59 50 / 18%); background: #F8F1E7; }
@@ -135,6 +134,7 @@ button { font: inherit; }
 .camera-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; background: var(--paper-dark); }
 .camera-frame video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .camera-caption { min-height: 35px; padding-top: 5px; font: 1.5rem var(--font-hand); }
+.video-bw { filter: grayscale(1) contrast(1.12); }
 .countdown {
   position: absolute;
   inset: 0;
@@ -174,6 +174,17 @@ button { font: inherit; }
 .capture-button:active:not(:disabled) { transform: scale(.97); }
 .capture-button svg { width: 32px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 
+/* Shared color and black-and-white control for the booth and review screens. */
+.filter-control { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 12px; }
+.filter-label { color: var(--ink); font: 1.2rem var(--font-hand); }
+.toggle-switch { position: relative; display: inline-flex; width: 58px; min-width: 58px; height: 44px; align-items: center; cursor: pointer; }
+.filter-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0; }
+.toggle-track { display: flex; width: 58px; height: 30px; align-items: center; padding: 3px; border: 1px solid var(--ink); border-radius: 999px; background: var(--blush); transition: background 200ms ease; }
+.toggle-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 3px rgb(74 59 50 / 18%); transition: transform 220ms ease; }
+.filter-input:checked + .toggle-track .toggle-thumb { transform: translateX(27px); }
+.filter-input:focus-visible + .toggle-track { outline: 3px solid var(--sage); outline-offset: 3px; }
+.review-filter { margin: 0 auto 16px; }
+
 /* Printed strip and the slot it emerges from. */
 .print-slot { width: 116px; height: 8px; margin: 0 auto -2px; border-radius: 5px; background: var(--ink); box-shadow: 0 2px 3px rgb(74 59 50 / 15%); }
 .printed-strip-wrap { position: relative; width: min(100%, 290px); margin: 0 auto 22px; transform: rotate(1.5deg); transform-origin: top center; animation: print-slide 1.2s cubic-bezier(.16, .75, .25, 1) both; }
@@ -182,7 +193,7 @@ button { font: inherit; }
 .review-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .review-actions .button { min-width: 130px; }
 
-@keyframes strip-float { 0%, 100% { transform: translate(-50%, 0) rotate(-4deg); } 50% { transform: translate(-50%, -8px) rotate(-3deg); } }
+@keyframes strip-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(-3deg); } }
 @keyframes doodle-wiggle { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-3px); } }
 @keyframes countdown-pop { from { opacity: .55; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
 @keyframes warm-flash { 0% { opacity: .94; } 100% { opacity: 0; } }
@@ -193,12 +204,12 @@ button { font: inherit; }
 @media (min-width: 700px) {
   .app-shell { width: min(100% - 48px, 600px); }
   .screen { padding: 42px; }
-  .landing-art { height: 410px; }
+  .landing-art { padding-top: 26px; padding-bottom: 36px; }
 }
 @media (max-width: 390px) {
   .app-shell { width: min(100% - 24px, 560px); }
   .screen { padding: 22px 18px; }
-  .landing-art { height: 365px; }
+  .landing-art { padding-top: 20px; padding-bottom: 36px; }
   .review-actions { gap: 8px; }
   .review-actions .button { min-width: 122px; padding-inline: 18px; }
 }

@@ -5,6 +5,7 @@ const reviewScreen = document.querySelector("#review-screen");
 const startButton = document.querySelector("#start-button");
 const takePhotosButton = document.querySelector("#take-photos-button");
 const retakeButton = document.querySelector("#retake-button");
+const saveStripButton = document.querySelector("#save-strip-button");
 const video = document.querySelector("#camera-video");
 const canvas = document.querySelector("#capture-canvas");
 const countdown = document.querySelector("#countdown");
@@ -13,11 +14,13 @@ const cameraMessage = document.querySelector("#camera-message");
 const shotStatus = document.querySelector("#shot-status");
 const photoStrip = document.querySelector("#photo-strip");
 const photoSlots = document.querySelectorAll(".progress-slot");
+const filterToggles = document.querySelectorAll(".filter-input");
 
 let cameraStream = null;
 let photos = [];
 let isCapturing = false;
 let stripRenderId = 0;
+let isBlackAndWhite = false;
 
 // Switch between the three screens and keep the hidden screen out of view.
 function showScreen(screen) {
@@ -149,6 +152,7 @@ function drawPhotoCover(context, image, x, y, width, height) {
 // Draw the printed scrapbook strip and fill its four photo progress slots.
 async function renderReview() {
   const thisRender = ++stripRenderId;
+  saveStripButton.disabled = true;
   const loadedPhotos = await Promise.all(photos.map(loadPhoto));
   if (thisRender !== stripRenderId) return;
 
@@ -157,9 +161,9 @@ async function renderReview() {
   const photoWidth = width - padding * 2;
   const photoHeight = photoWidth * 0.75;
   const gap = 13;
-  const footerHeight = 78;
   const top = 28;
-  const height = top + loadedPhotos.length * photoHeight + Math.max(0, loadedPhotos.length - 1) * gap + footerHeight;
+  const bottomPadding = 46;
+  const height = top + loadedPhotos.length * photoHeight + Math.max(0, loadedPhotos.length - 1) * gap + bottomPadding;
   const context = photoStrip.getContext("2d");
   photoStrip.width = width;
   photoStrip.height = height;
@@ -169,7 +173,7 @@ async function renderReview() {
   loadedPhotos.forEach((image, index) => {
     const y = top + index * (photoHeight + gap);
     context.save();
-    context.filter = "sepia(0.13) saturate(0.92)";
+    context.filter = isBlackAndWhite ? "grayscale(1) contrast(1.12)" : "sepia(0.13) saturate(0.92)";
     drawPhotoCover(context, image, padding, y, photoWidth, photoHeight);
     context.restore();
     context.strokeStyle = "rgba(74, 59, 50, 0.28)";
@@ -182,15 +186,23 @@ async function renderReview() {
   context.strokeStyle = "#4A3B32";
   context.lineWidth = 2;
   context.strokeRect(1, 1, width - 2, height - 2);
-  context.fillStyle = "#4A3B32";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = "32px Caveat, cursive";
-  context.fillText("cozy clicks · vidhi.builds", width / 2, height - 39);
+  saveStripButton.disabled = false;
+}
+
+// Keep the booth preview and both toggles in sync with the current filter.
+function setPhotoFilter(blackAndWhite) {
+  isBlackAndWhite = blackAndWhite;
+  filterToggles.forEach((toggle) => {
+    toggle.checked = !isBlackAndWhite;
+    toggle.setAttribute("aria-label", isBlackAndWhite ? "Black and white photo mode" : "Color photo mode");
+  });
+  video.classList.toggle("video-bw", isBlackAndWhite);
+  if (!reviewScreen.hidden && photos.length) renderReview();
 }
 
 function clearReview() {
   stripRenderId += 1;
+  saveStripButton.disabled = true;
   photoStrip.getContext("2d").clearRect(0, 0, photoStrip.width, photoStrip.height);
   photoSlots.forEach((slot) => {
     slot.classList.remove("filled");
@@ -211,4 +223,15 @@ retakeButton.addEventListener("click", async () => {
   shotStatus.textContent = "Ready when you are · 4 photos";
   showScreen(boothScreen);
   await startCamera();
+});
+
+filterToggles.forEach((toggle) => {
+  toggle.addEventListener("change", () => setPhotoFilter(!toggle.checked));
+});
+
+saveStripButton.addEventListener("click", () => {
+  const downloadLink = document.createElement("a");
+  downloadLink.href = photoStrip.toDataURL("image/png");
+  downloadLink.download = "cozy-clicks-strip.png";
+  downloadLink.click();
 });
