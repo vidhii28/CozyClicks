@@ -2,6 +2,7 @@
 const landingScreen = document.querySelector("#landing-screen");
 const pickScreen = document.querySelector("#pick-screen");
 const boothScreen = document.querySelector("#booth-screen");
+const developingScreen = document.querySelector("#developing-screen");
 const reviewScreen = document.querySelector("#review-screen");
 const startButton = document.querySelector("#start-button");
 const pickPreview = document.querySelector("#pick-strip-preview");
@@ -21,6 +22,8 @@ const flash = document.querySelector("#flash");
 const cameraMessage = document.querySelector("#camera-message");
 const shotStatus = document.querySelector("#shot-status");
 const photoStrip = document.querySelector("#photo-strip");
+const developingStrip = document.querySelector("#develop-strip");
+const developCountdown = document.querySelector("#develop-countdown");
 const photoSlots = document.querySelectorAll(".progress-slot");
 const filterToggles = document.querySelectorAll(".lever-switch");
 
@@ -36,7 +39,7 @@ const stripDrawVersions = new WeakMap();
 
 // Switch between the screens and keep the hidden screen out of view.
 function showScreen(screen) {
-  [landingScreen, pickScreen, boothScreen, reviewScreen].forEach((item) => {
+  [landingScreen, pickScreen, boothScreen, developingScreen, reviewScreen].forEach((item) => {
     item.hidden = item !== screen;
   });
 }
@@ -125,6 +128,16 @@ async function runCountdown() {
   countdown.hidden = true;
 }
 
+// Let the paper develop for five seconds before showing the finished strip.
+async function runDevelopingScreen() {
+  await drawStrip(developingStrip, selectedDesign, photos, isBlackAndWhite ? "bw" : "color");
+  showScreen(developingScreen);
+  for (let seconds = 5; seconds >= 1; seconds -= 1) {
+    developCountdown.textContent = `ready in ${seconds}`;
+    await wait(1000);
+  }
+}
+
 function capturePhoto() {
   const width = video.videoWidth;
   const height = video.videoHeight;
@@ -165,6 +178,7 @@ async function takeFourPhotos() {
   if (isCapturing || !cameraStream) return;
   isCapturing = true;
   photos = [];
+  shotStatus.hidden = true;
   takePhotosButton.disabled = true;
 
   for (let index = 0; index < 4; index += 1) {
@@ -175,7 +189,8 @@ async function takeFourPhotos() {
   }
 
   isCapturing = false;
-  renderReview();
+  await runDevelopingScreen();
+  await renderReview();
   stopCamera();
   showScreen(reviewScreen);
 }
@@ -419,6 +434,7 @@ takePhotosButton.addEventListener("click", takeFourPhotos);
 retakeButton.addEventListener("click", async () => {
   photos = [];
   clearReview();
+  shotStatus.hidden = false;
   shotStatus.textContent = "Ready when you are · 4 photos";
   showScreen(boothScreen);
   await startCamera();

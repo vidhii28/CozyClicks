@@ -8,7 +8,7 @@
   <title>Cozy Clicks — tiny memories</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="themes.js" defer></script>
   <script src="app.js" defer></script>
@@ -26,20 +26,23 @@
       </aside>
 
       <div class="landing-center">
-        <p class="little-label">a tiny photobooth by vidhi.builds</p>
-        <h1 id="page-title">Cozy Clicks</h1>
-        <p class="tagline">tiny memories, taped in</p>
-        <div class="landing-art" aria-hidden="true">
-          <span class="doodle doodle-heart">♡</span>
-          <span class="doodle doodle-star">✳</span>
-          <span class="doodle doodle-spark">✦</span>
-          <span class="doodle doodle-dots">· · · ·</span>
-          <div class="sample-strip">
-            <span class="washi-tape" aria-hidden="true"></span>
-            <span class="sample-frame"></span>
-            <span class="sample-frame"></span>
-            <span class="sample-frame"></span>
-            <span class="sample-frame"></span>
+        <div class="marquee-sign">
+          <div class="marquee-bulbs bulbs-a" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="marquee-bulbs bulbs-b" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="marquee-panel"><h1 id="page-title">Cozy Clicks</h1></div>
+        </div>
+        <p class="landing-info">a tiny photobooth · 4 photos · free</p>
+        <div class="landing-printer" aria-hidden="true">
+          <div class="demo-window">
+            <div class="demo-strip">
+              <span class="demo-frame frame-blush"></span>
+              <span class="demo-frame frame-butter"></span>
+              <span class="demo-frame frame-sage"></span>
+              <span class="demo-frame frame-lilac"></span>
+            </div>
+          </div>
+          <div class="vintage-slot demo-slot">
+            <span class="slot-screw screw-left"></span><span class="slot-screw screw-right"></span>
           </div>
         </div>
         <button id="start-button" class="button button-blush start-button" type="button">step in</button>
@@ -85,7 +88,6 @@
           <video id="camera-video" autoplay playsinline muted aria-label="Mirrored live camera preview"></video>
           <div id="countdown" class="countdown" aria-live="assertive" hidden></div>
         </div>
-        <p class="camera-caption">smile, it's just us</p>
       </div>
       <div class="filter-control" data-mode="color">
         <span class="filter-label" data-filter-label="bw">b&amp;w</span>
@@ -109,6 +111,21 @@
         <span>Take photos</span>
       </button>
       <p class="privacy-note">Only on your device · no uploads</p>
+    </section>
+
+    <section id="developing-screen" class="screen developing-screen" aria-labelledby="developing-title" hidden>
+      <p id="developing-title" class="developing-line">
+        <span class="typewriter-copy">developing your strip</span><span class="developing-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
+      </p>
+      <p id="develop-countdown" class="develop-countdown" aria-live="polite">ready in 5</p>
+      <div class="develop-machine">
+        <div class="develop-paper-window">
+          <canvas id="develop-strip" class="develop-strip" aria-hidden="true"></canvas>
+        </div>
+        <div class="vintage-slot develop-slot" aria-hidden="true">
+          <span class="slot-screw screw-left"></span><span class="slot-screw screw-right"></span>
+        </div>
+      </div>
     </section>
 
     <section id="review-screen" class="screen review" aria-labelledby="review-title" hidden>
